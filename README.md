@@ -9,7 +9,16 @@
 
 ## 使い方
 
-`sbx` 0.45 以降が必要です。手元のディレクトリから使う場合は、`sbx-kits` をクローンした場所を指定します。
+`sbx` 0.45 以降が必要です。
+
+kit のビルドで `OCI exporter is not supported for the docker driver` と表示される場合は、専用のビルダーを一度だけ作り、使うシェルで指定します。
+
+```console
+docker buildx create --name kit-builder --driver docker-container --bootstrap
+export BUILDX_BUILDER=kit-builder
+```
+
+手元のディレクトリから使う場合は、`sbx-kits` をクローンした場所を指定します。
 
 ```console
 sbx run codex --name <名前> --kit <sbx-kits>/go --kit <sbx-kits>/agent-config <プロジェクト>
