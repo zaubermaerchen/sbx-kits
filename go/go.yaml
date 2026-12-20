@@ -5,7 +5,7 @@ displayName: Go development
 description: Go toolchain, plus GCC for the race detector and cgo.
 sourceUrl: https://github.com/zaubermaerchen/sbx-kits
 licenses: [MIT, BSD-3-Clause]
-version: "0.1.0"
+version: "0.1.1"
 
 args:
   goVersion:
@@ -23,6 +23,9 @@ capabilities:
         allow:
           - deb.debian.org
           - security.debian.org
+          # Docker Hardened Images ship their own builds of libc6 and the GCC
+          # runtime, whose matching development packages come from here.
+          - dhi.io
       runtime:
         allow:
           - proxy.golang.org:443
@@ -40,8 +43,8 @@ capabilities:
             if command -v gcc >/dev/null && [ -f /usr/include/stdlib.h ]; then
               exit 0
             fi
-            # Other sources configured in the workload may be unreachable here.
-            # A missing Debian index still fails the install below.
+            # The workload may configure sources that this kit does not allow.
+            # If one of them is needed, the install below fails.
             apt-get update || echo "apt-get update reported errors; continuing" >&2
             DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcc libc6-dev
             rm -rf /var/lib/apt/lists/*
