@@ -1,0 +1,50 @@
+# syntax=docker/sandbox-kit:3
+schemaVersion: "3"
+kind: mixin
+displayName: Go development
+description: Go toolchain, plus GCC for the race detector and cgo.
+sourceUrl: https://github.com/zaubermaerchen/sbx-kits
+licenses: [MIT, BSD-3-Clause]
+version: "0.1.0"
+
+args:
+  goVersion:
+    default: "1.27.5"
+    pattern: '^[0-9]+\.[0-9]+\.[0-9]+$'
+    description: Go release to install
+    buildArg: GO_VERSION
+
+provides: ["go@${{ kit.args.goVersion }}"]
+
+capabilities:
+  - type: com.docker.sandbox/network-policy@1
+    config:
+      install:
+        allow:
+          - deb.debian.org
+          - security.debian.org
+      runtime:
+        allow:
+          - proxy.golang.org:443
+          - sum.golang.org:443
+          # The module proxy redirects some downloads, including toolchains, here.
+          - storage.googleapis.com:443
+
+  - type: com.docker.sandbox/lifecycle@1
+    config:
+      install:
+        # GCC spreads over many system paths, so it comes from the workload's
+        # own Debian release instead of this kit's files.
+        - command: |
+            set -eu
+            if command -v gcc >/dev/null && [ -f /usr/include/stdlib.h ]; then
+              exit 0
+            fi
+            # Other sources configured in the workload may be unreachable here.
+            # A missing Debian index still fails the install below.
+            apt-get update || echo "apt-get update reported errors; continuing" >&2
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends gcc libc6-dev
+            rm -rf /var/lib/apt/lists/*
+          user: "0"
+          env: [HTTP_PROXY, HTTPS_PROXY, NO_PROXY, http_proxy, https_proxy, no_proxy]
+          description: Install GCC and the C library headers
