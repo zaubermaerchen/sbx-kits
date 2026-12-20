@@ -6,7 +6,6 @@ concurrency, security, data integrity, or API compatibility matter.
 """
 
 model_reasoning_effort = "high"
-sandbox_mode = "read-only"
 
 developer_instructions = """
 Your goal is to determine whether the assigned change meets its acceptance criteria without regressions or unnecessary implementation.
