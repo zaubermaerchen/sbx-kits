@@ -6,15 +6,24 @@
 # sandbox's proxy, credential and tool settings. While hc captures the login
 # environment, its own process still holds them: print POSIX commands that
 # export the missing ones, for the login shell to evaluate.
-[ -r "/proc/$1/environ" ] || exit 0
+[ -r "/proc/$1/environ" ] && [ -r "/proc/$1/cmdline" ] || exit 0
+
+# The core keeps its environment for all later terminals. Import only when a
+# machine connection starts it, where the environment is the sandbox's own:
+# `connect` is that connection, `server restart` is how `hc machine add` and
+# `hc machine update` install hc, and `hold` passes on what the core had. Any
+# other command may carry settings meant for that command alone.
+mapfile -d '' -t args <"/proc/$1/cmdline"
+case "${args[1]-} ${args[2]-}" in
+    'connect '* | 'server restart' | 'hold '*) ;;
+    *) exit 0 ;;
+esac
 
 quote="'\\''"
 while IFS= read -r -d '' entry; do
     name=${entry%%=*}
     value=${entry#*=}
-    # Only what the sandbox sets for every program. The core keeps these for all
-    # later terminals, so one command's GIT_DIR or an agent's session ID must
-    # not get in; that is why hc clears the environment.
+    # Only what the sandbox sets for every program.
     case $name in
         HTTP_PROXY | HTTPS_PROXY | NO_PROXY | http_proxy | https_proxy | no_proxy) ;;
         NODE_USE_ENV_PROXY | PROXY_CA_CERT_B64 | SSL_CERT_FILE | REQUESTS_CA_BUNDLE) ;;
@@ -28,7 +37,7 @@ while IFS= read -r -d '' entry; do
         SBX_AGENT | SBX_CRED_OPENAI_MODE | SBX_CRED_ANTHROPIC_MODE) ;;
         BROWSER | DEBIAN_FRONTEND | TZ) ;;
         GIT_CONFIG_KEY_* | GIT_CONFIG_VALUE_*)
-            [[ ${name##*_} =~ ^[0-9]+$ ]] || continue
+            [[ $name =~ ^GIT_CONFIG_(KEY|VALUE)_[0-9]+$ ]] || continue
             ;;
         *) continue ;;
     esac
