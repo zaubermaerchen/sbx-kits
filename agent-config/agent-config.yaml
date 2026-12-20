@@ -2,8 +2,42 @@
 schemaVersion: "3"
 kind: mixin
 displayName: Shared agent configuration
-description: Subagent roles shared across projects for Codex and Claude Code.
+description: Instructions, subagent roles and skills shared across projects for Codex and Claude Code.
 sourceUrl: https://github.com/zaubermaerchen/sbx-kits
 licenses: [MIT]
-version: "0.1.0"
+version: "0.2.0"
 provides: ["agent-config"]
+
+capabilities:
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/agent-config/skills/change-verifier
+  - type: com.docker.sandbox/agent-skill@1
+    config:
+      path: /usr/share/agent-config/skills/issue-delivery
+
+  # Inline, because these apply to every task. The default only gives agents a
+  # link to read on demand.
+  - type: com.docker.sandbox/agent-context@2
+    config:
+      delivery: inline
+      content: |
+        # 共通の指示
+
+        ## 仕事の進め方
+
+        依頼から目的、成果物、完了と言える観測結果を読み取り、それが揃うまで進める。計画や調査だけが依頼なら、その結果が成果物になる。足りない情報は仕様・コード・実行結果から補い、妥当で取り消せる判断は自分で進める。
+
+        - 失敗や指摘は再現し、原因から直して再検証する。基準を弱めて通さない。行き詰まったら範囲内で別の方法を試し、独立した作業は先に進める。
+        - 完了時は結果と根拠、重要な仮定、未確認の点を示す。進めない場合は、試したことと再開に必要な条件を示す。
+        - **判断の境界** — 他者の変更を守る。調査でも決まらず成果を左右する選択、依頼外の公開仕様変更、未承認の破壊的操作や外部公開は該当部分だけ保留し、理由と推奨案を示して確認する。承認済みの範囲は再確認しない。
+
+        ## 委譲
+
+        作業の規模とリスクに応じて、広範な調査は `explorer`、まとまった実装は `coder`、独立した品質検証と依頼されたレビューは `reviewer` に委譲する。難しい設計判断は `advisor` に相談する。軽微な作業は直接処理する。委譲時は担当範囲と完了条件を共有し、統合後の差分と結果を確認する。
+
+        ## 変更とレビュー対応
+
+        - 変更は目的に必要な範囲に収まり、呼び出し元・テスト・文書・例が整合する。置き換えで不要になった実装や重複テストは、互換性と固有の検証範囲を確認して整理する。
+        - 振る舞いの変更は[テスト駆動開発](https://t-wada.hatenablog.jp/entry/canon-tdd-by-kent-beck)を基本とする。期待する挙動と境界条件を洗い出し、意図した失敗を確かめてから最小の修正で通し、整理する。内部構造のテストは並行処理や解放漏れなど外から確認しにくい性質に絞る。
+        - コミットは実装とテストを論点ごとにまとめ、レビュー対応は別コミットにする。指摘を現行差分で確認し、対応後は許可された範囲で push・返信し、対象テストと CI が通ったスレッドだけ解決する。
