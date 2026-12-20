@@ -1,0 +1,2 @@
+# The sandbox's login shell is dash, and hc opens new terminals with it.
+shell = ["bash"]

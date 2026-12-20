@@ -1,6 +1,7 @@
 FROM busybox:1.37 AS build
 COPY codex/agents/ /out/home/agent/.codex/agents/
 COPY claude/agents/ /out/home/agent/.claude/agents/
+COPY herdr-core/config.toml /out/home/agent/.config/herdr-core/
 # The runtime exposes these to each agent, so keep them outside the directories
 # where agents look for skills.
 COPY skills/ /out/usr/share/agent-config/skills/
