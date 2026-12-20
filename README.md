@@ -5,7 +5,7 @@
 | kit | 内容 |
 |---|---|
 | [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
-| [`agent-config`](agent-config) | Codex と Claude Code で共通に使うサブエージェントの役割 |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル |
 
 ## 使い方
 
@@ -36,6 +36,12 @@ sbx run codex --name <名前> \
 
 kit の変更は既存のサンドボックスには反映されません。更新したら、別の名前で新しく作ります。
 
-## 役割の優先順位
+## プロジェクト側との分担
 
-プロジェクトに同名の役割（`.codex/agents/` や `.claude/agents/`）があると、そちらが使われることがあります。`agent-config` の役割を使うプロジェクトでは、同名のファイルを削除してください。
+`agent-config` には、どのプロジェクトでも同じ内容だけを置きます。仕様、設計上の制約、検証コマンドは各プロジェクトの `AGENTS.md` に、レビューで重視する点は `REVIEW.md` に書きます。
+
+プロジェクトに同名の役割（`.codex/agents/` や `.claude/agents/`）があると、そちらが使われることがあります。`agent-config` を使うプロジェクトでは、重複する役割、スキル、指示を削除してください。
+
+## `agent-config` の変更
+
+役割は Codex 用の TOML と Claude Code 用の Markdown に分かれています。指示文を変えるときは両方を揃えてください。スキルと共通の指示は、1つの元ファイルから両方に渡されます。
