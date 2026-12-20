@@ -67,15 +67,19 @@ Codex では、登録後と変更後に `/hooks` で承認が必要です。
 
 [herdr-core](https://github.com/herdrdev/herdr-core)（`hc`）は、接続先で本体を起動するときに環境変数を消し、ログインシェルが設定するものだけを残します。そのため、`hc machine add <名前>.sbx` でつなぐと、プロキシの設定や `GH_TOKEN` などが端末に渡らず、Codex が MCP の初期化で失敗したり、`gh` が未ログインになったりします。
 
-`agent-config` は、`hc` がログインシェルの環境を読み取るときに、足りない変数を起動元のプロセスから引き継ぎます。引き継ぐのは、プロキシ、証明書、認証情報など、サンドボックス全体で使う変数だけです。一覧は [`hc-environment.bash`](agent-config/lib/hc-environment.bash) にあり、自分で追加した変数が必要なら、ここに足します。`hc` の本体が動いている間は、最初の起動時の値が使われ続けます。
+`agent-config` は、`hc machine add` の接続が本体を起動したときに、足りない変数を接続元のプロセスから引き継ぎます。引き継ぐのは、プロキシ、証明書、認証情報など、サンドボックス全体で使う変数だけです。一覧は [`hc-environment.bash`](agent-config/lib/hc-environment.bash) にあり、自分で追加した変数が必要なら、ここに足します。
+
+本体は、起動したときの環境変数を使い続けます。サンドボックスの中で `hc exec` などを使って先に本体を起動した場合は、そのコマンドだけの設定が残らないように、何も引き継ぎません。
 
 このスクリプトは値をファイルに書きません。ただし、systemd のユーザーサービスが使える環境では、`hc` が環境変数を本人だけが読めるファイル（権限 0600）に保存します。
 
-この処理は `hc` の内部の変数 `HC_LOGIN_CAPTURE` を使うため、`hc` の更新で効かなくなることがあります。次の結果が `000` なら、引き継がれていません。
+この処理は `hc` の内部の変数 `HC_LOGIN_CAPTURE` とコマンド名を使うため、`hc` の更新で効かなくなることがあります。次のコマンドで `HTTP_PROXY` と出なければ、引き継がれていません。
 
 ```console
-hc exec --on <名前> sh -c 'curl -s -o /dev/null -w "%{http_code}\n" http://mcp-gateway.docker.internal/mcp'
+hc exec --on <名前> env | cut -d= -f1 | grep -x HTTP_PROXY
 ```
+
+サンドボックスの中で先に本体を起動していた場合は、`sbx stop <名前>` で止めると、次の接続で引き継がれます。止めると、動いている端末も終わります。
 
 ## `agent-config` の変更
 
