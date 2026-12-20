@@ -5,7 +5,7 @@
 | kit | 内容 |
 |---|---|
 | [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
-| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook |
 
 ## 使い方
 
@@ -48,6 +48,18 @@ kit の変更は既存のサンドボックスには反映されません。更�
 - スキル: Claude Code では kit 側が優先され、Codex では両方が候補に出ます。
 
 プロジェクトごとに手順を変えたいときは、スキルを複製せず、そのプロジェクトの `AGENTS.md` に違いを書きます。
+
+## Stop hook
+
+`agent-stop-hook` は、エージェントが作業を終えるときにプロジェクトの `scripts/check.sh` を実行し、失敗したら作業に差し戻します。差し戻しは1ターンに3回までです。`scripts/check.sh` がないプロジェクトでは何もしません。
+
+使うプロジェクトでは、`.claude/settings.json` と `.codex/hooks.json` の `Stop` に次のコマンドを登録します。引数は検査の対象にするファイルで、ブランチでどれも変わっていなければ検査を省きます。kit がない環境では何もせずに終わります。
+
+```sh
+command -v agent-stop-hook >/dev/null || exit 0; agent-stop-hook '*.go' go.mod go.sum
+```
+
+Codex では、登録後と変更後に `/hooks` で承認が必要です。
 
 ## `agent-config` の変更
 
