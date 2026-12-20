@@ -5,7 +5,7 @@
 | kit | 内容 |
 |---|---|
 | [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
-| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook、`hc` 用の環境変数の引き継ぎ |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook、`hc` 用の環境変数の引き継ぎと端末の設定 |
 
 ## 使い方
 
@@ -83,6 +83,8 @@ hc exec --on <名前> sh -c 'echo "${HTTP_PROXY:+ok}"'
 ```
 
 サンドボックスの中で先に本体を起動していた場合は、`sbx stop <名前>` で止めると、次の接続で引き継がれます。止めると、動いている端末も終わります。
+
+`hc` で開く端末は bash になります。`agent-config` が、サンドボックスの `~/.config/herdr-core/config.toml` に設定を置くためです。`ssh <名前>.sbx` で直接入ったときのシェルは変わりません。
 
 ## `agent-config` の変更
 
