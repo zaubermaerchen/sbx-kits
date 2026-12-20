@@ -2,10 +2,10 @@
 schemaVersion: "3"
 kind: mixin
 displayName: Shared agent configuration
-description: Instructions, subagent roles, skills and a stop hook shared across projects for Codex and Claude Code.
+description: Instructions, subagent roles, skills, a stop hook and herdr-core environment support shared across projects for Codex and Claude Code.
 sourceUrl: https://github.com/zaubermaerchen/sbx-kits
 licenses: [MIT]
-version: "0.3.0"
+version: "0.4.0"
 provides: ["agent-config"]
 
 capabilities:

@@ -5,7 +5,7 @@
 | kit | 内容 |
 |---|---|
 | [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
-| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook、`hc` 用の環境変数の引き継ぎ |
 
 ## 使い方
 
@@ -60,6 +60,18 @@ command -v agent-stop-hook >/dev/null || exit 0; agent-stop-hook '*.go' go.mod g
 ```
 
 Codex では、登録後と変更後に `/hooks` で承認が必要です。
+
+## `hc machine add` で使うとき
+
+[herdr-core](https://github.com/herdrdev/herdr-core)（`hc`）は、接続先で本体を起動するときに環境変数を消し、ログインシェルが設定するものだけを残します。そのため、`hc machine add <名前>.sbx` でつなぐと、プロキシの設定や `GH_TOKEN` などが端末に渡らず、Codex が MCP の初期化で失敗したり、`gh` が未ログインになったりします。
+
+`agent-config` は、`hc` がログインシェルの環境を読み取るときに、足りない変数を起動元のプロセスから引き継ぎます。値はファイルに保存しません。Claude Code や Codex の中から `hc` が起動された場合は、セッション固有の変数が混ざらないように何もしません。
+
+この処理は `hc` の内部の変数 `HC_LOGIN_CAPTURE` を使うため、`hc` の更新で効かなくなることがあります。次の結果が `000` なら、引き継がれていません。
+
+```console
+hc exec --on <名前> sh -c 'curl -s -o /dev/null -w "%{http_code}\n" http://mcp-gateway.docker.internal/mcp'
+```
 
 ## `agent-config` の変更
 
