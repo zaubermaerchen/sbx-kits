@@ -4,9 +4,12 @@ COPY claude/agents/ /out/home/agent/.claude/agents/
 # The runtime exposes these to each agent, so keep them outside the directories
 # where agents look for skills.
 COPY skills/ /out/usr/share/agent-config/skills/
+COPY bin/ /out/usr/local/bin/
 # Directories here replace the workload's, owner included: /home must stay with
 # root and the agent's home with uid 1000.
-RUN chown -R 1000:1000 /out/home/agent && chmod -R u=rwX,go=rX /out/home /out/usr
+RUN chown -R 1000:1000 /out/home/agent \
+    && chmod -R u=rwX,go=rX /out/home /out/usr \
+    && chmod 0755 /out/usr/local/bin/agent-stop-hook
 
 FROM scratch
 COPY --from=build /out /
