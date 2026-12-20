@@ -1,1 +1,41 @@
-# sbx-template
+# sbx-kits
+
+[Docker Sandboxes](https://docs.docker.com/ai/sandboxes/) で使う、自分用の v3 mixin kit です。
+
+| kit | 内容 |
+|---|---|
+| [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使うサブエージェントの役割 |
+
+## 使い方
+
+`sbx` 0.45 以降が必要です。
+
+kit のビルドで `OCI exporter is not supported for the docker driver` と表示される場合は、専用のビルダーを一度だけ作り、使うシェルで指定します。
+
+```console
+docker buildx create --name kit-builder --driver docker-container --bootstrap
+export BUILDX_BUILDER=kit-builder
+```
+
+手元のディレクトリから使う場合は、`sbx-kits` をクローンした場所を指定します。
+
+```console
+sbx run codex --name <名前> --kit <sbx-kits>/go --kit <sbx-kits>/agent-config <プロジェクト>
+```
+
+GitHub から直接使う場合は、先に取得元を許可します。この設定は一覧全体を置き換えるので、すでに追加した取得元があれば一緒に指定してください。
+
+```console
+sbx settings set kit.allowedSources '["docker.io/","github.com/zaubermaerchen/"]'
+sbx run codex --name <名前> \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=go" \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=agent-config" \
+  <プロジェクト>
+```
+
+kit の変更は既存のサンドボックスには反映されません。更新したら、別の名前で新しく作ります。
+
+## 役割の優先順位
+
+プロジェクトに同名の役割（`.codex/agents/` や `.claude/agents/`）があると、そちらが使われることがあります。`agent-config` の役割を使うプロジェクトでは、同名のファイルを削除してください。
