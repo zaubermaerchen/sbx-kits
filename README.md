@@ -5,7 +5,7 @@
 | kit | 内容 |
 |---|---|
 | [`go`](go) | Go 本体、`go test -race` と cgo に使う GCC、Go モジュールの取得先への通信許可 |
-| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook |
+| [`agent-config`](agent-config) | Codex と Claude Code で共通に使う指示、サブエージェントの役割、スキル、Stop hook、`hc` 用の環境変数の引き継ぎ |
 
 ## 使い方
 
@@ -29,10 +29,12 @@ GitHub から直接使う場合は、先に取得元を許可します。この�
 ```console
 sbx settings set kit.allowedSources '["docker.io/","github.com/zaubermaerchen/"]'
 sbx run codex --name <名前> \
-  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=go" \
-  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=agent-config" \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<ブランチかタグ>&dir=go" \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<ブランチかタグ>&dir=agent-config" \
   <プロジェクト>
 ```
+
+`ref` にコミット ID は使えません。このリポジトリの ID は SHA-256 の64桁で、`sbx` 0.57.0 はブランチ名として探して失敗します。
 
 kit の変更は既存のサンドボックスには反映されません。更新したら、別の名前で新しく作ります。
 
@@ -60,6 +62,20 @@ command -v agent-stop-hook >/dev/null || exit 0; agent-stop-hook '*.go' go.mod g
 ```
 
 Codex では、登録後と変更後に `/hooks` で承認が必要です。
+
+## `hc machine add` で使うとき
+
+[herdr-core](https://github.com/herdrdev/herdr-core)（`hc`）は、接続先で本体を起動するときに環境変数を消し、ログインシェルが設定するものだけを残します。そのため、`hc machine add <名前>.sbx` でつなぐと、プロキシの設定や `GH_TOKEN` などが端末に渡らず、Codex が MCP の初期化で失敗したり、`gh` が未ログインになったりします。
+
+`agent-config` は、`hc` がログインシェルの環境を読み取るときに、足りない変数を起動元のプロセスから引き継ぎます。引き継ぐのは、プロキシ、証明書、認証情報など、サンドボックス全体で使う変数だけです。一覧は [`hc-environment.bash`](agent-config/lib/hc-environment.bash) にあり、自分で追加した変数が必要なら、ここに足します。`hc` の本体が動いている間は、最初の起動時の値が使われ続けます。
+
+このスクリプトは値をファイルに書きません。ただし、systemd のユーザーサービスが使える環境では、`hc` が環境変数を本人だけが読めるファイル（権限 0600）に保存します。
+
+この処理は `hc` の内部の変数 `HC_LOGIN_CAPTURE` を使うため、`hc` の更新で効かなくなることがあります。次の結果が `000` なら、引き継がれていません。
+
+```console
+hc exec --on <名前> sh -c 'curl -s -o /dev/null -w "%{http_code}\n" http://mcp-gateway.docker.internal/mcp'
+```
 
 ## `agent-config` の変更
 
