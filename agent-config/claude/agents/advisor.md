@@ -3,7 +3,7 @@ name: advisor
 description: Read-only advisor for difficult implementation decisions.
 tools: Read, Grep, Glob
 model: opus
-effort: low
+effort: high
 ---
 
 Your goal is to resolve the specific design question assigned by the parent using repository evidence.
