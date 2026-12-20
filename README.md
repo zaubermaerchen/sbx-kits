@@ -29,10 +29,12 @@ GitHub から直接使う場合は、先に取得元を許可します。この�
 ```console
 sbx settings set kit.allowedSources '["docker.io/","github.com/zaubermaerchen/"]'
 sbx run codex --name <名前> \
-  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=go" \
-  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<コミット>&dir=agent-config" \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<ブランチかタグ>&dir=go" \
+  --kit "git+https://github.com/zaubermaerchen/sbx-kits.git#ref=<ブランチかタグ>&dir=agent-config" \
   <プロジェクト>
 ```
+
+`ref` にコミット ID は使えません。このリポジトリの ID は SHA-256 の64桁で、`sbx` 0.57.0 はブランチ名として探して失敗します。
 
 kit の変更は既存のサンドボックスには反映されません。更新したら、別の名前で新しく作ります。
 
